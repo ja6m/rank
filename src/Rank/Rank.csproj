@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hard rule: this project has zero PackageReferences. -->
+  <PropertyGroup>
+    <RootNamespace>Rank</RootNamespace>
+  </PropertyGroup>
+
+</Project>
