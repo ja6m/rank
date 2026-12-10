@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned: formatting and tidy diagnostics change between LLVM releases.
+  CLANG_FORMAT_VERSION: "20.1.8"
+  CLANG_TIDY_VERSION: "20.1.0"
+
+jobs:
+  # Build and test every preset on both compilers.
+  build-test:
+    name: ${{ matrix.compiler.name }} / ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release]
+        compiler:
+          - { name: gcc,   cc: gcc-14,   cxx: g++-14 }
+          - { name: clang, cc: clang-18, cxx: clang++-18 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Configure, build, test
+        run: cmake --workflow --preset ${{ matrix.preset }}
+
+  # clang-format: fail on any formatting diff.
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format (pinned)
+        run: pipx install clang-format==${CLANG_FORMAT_VERSION}
+      - name: Check formatting
+        run: |
+          git ls-files '*.hpp' '*.cpp' \
+            | xargs --no-run-if-empty clang-format --dry-run --Werror
+
+  # clang-tidy: run as part of a Clang build of our own targets.
+  tidy:
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-18
+      CXX: clang++-18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja and clang-tidy (pinned)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          pipx install clang-tidy==${CLANG_TIDY_VERSION}
+      - name: Configure with clang-tidy
+        run: cmake --preset release -DRANK_CLANG_TIDY=ON
+      - name: Build (tidy findings are errors)
+        run: cmake --build --preset release

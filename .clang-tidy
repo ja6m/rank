@@ -1,0 +1,80 @@
+---
+# clang-tidy configuration for rank (checked against clang-tidy 20).
+#
+# Strategy: enable whole families, then remove the individual checks that
+# conflict with how a numerics library is written. Each exclusion says why.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+
+  -bugprone-easily-swappable-parameters,
+  -cert-err58-cpp,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -modernize-use-trailing-return-type,
+  -portability-avoid-pragma-once,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+
+# Why those are off:
+#   easily-swappable-parameters : (rows, cols), (i, j), (start, stop, step) are
+#                                 inherent to the domain; every API would trip it.
+#   cert-err58-cpp              : fires on every Catch2 TEST_CASE registration.
+#   *magic-numbers              : 1e-12 tolerances, 64-byte alignment, 0.5 in
+#                                 formulas; naming each one hurts readability.
+#   owning-memory               : wants gsl::owner<T*>; GSL is not a dependency.
+#   pro-bounds-*                : hot loops use raw pointers and indices by design
+#                                 (see CLAUDE.md, "Hot loops").
+#   include-cleaner             : too noisy with umbrella headers and Catch2.
+#   non-private-member-vars     : small aggregates like Slice{start, stop, step}
+#                                 are meant to be plain structs.
+#   use-trailing-return-type    : style choice; we use leading return types.
+#   avoid-pragma-once           : headers use #pragma once by design
+#                                 (docs/design.md, D11). New in clang-tidy 21;
+#                                 harmless to name on older versions.
+#   identifier-length           : i, j, k, n, m, A, x, b are the standard names.
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/include/rank/.*'
+FormatStyle: file
+
+CheckOptions:
+  # --- Naming conventions (CLAUDE.md, "Coding conventions") ---------------
+  - { key: readability-identifier-naming.NamespaceCase,          value: lower_case }
+  - { key: readability-identifier-naming.ClassCase,              value: CamelCase  }
+  - { key: readability-identifier-naming.StructCase,             value: CamelCase  }
+  - { key: readability-identifier-naming.EnumCase,               value: CamelCase  }
+  - { key: readability-identifier-naming.TypeAliasCase,          value: CamelCase  }
+  - { key: readability-identifier-naming.ConceptCase,            value: CamelCase  }
+  - { key: readability-identifier-naming.TemplateParameterCase,  value: CamelCase  }
+  - { key: readability-identifier-naming.FunctionCase,           value: lower_case }
+  - { key: readability-identifier-naming.MethodCase,             value: lower_case }
+  - { key: readability-identifier-naming.VariableCase,           value: lower_case }
+  - { key: readability-identifier-naming.ParameterCase,          value: lower_case }
+  - { key: readability-identifier-naming.MemberCase,             value: lower_case }
+  - { key: readability-identifier-naming.PrivateMemberSuffix,    value: _          }
+  - { key: readability-identifier-naming.ProtectedMemberSuffix,  value: _          }
+  - { key: readability-identifier-naming.EnumConstantCase,       value: lower_case }
+  - { key: readability-identifier-naming.ConstexprVariableCase,  value: lower_case }
+  # Standard-library-style aliases (value_type, size_type, iterator) are exempt.
+  - { key: readability-identifier-naming.TypeAliasIgnoredRegexp, value: '^[a-z_]+$' }
+
+  # --- Tuning ---------------------------------------------------------------
+  - { key: readability-function-cognitive-complexity.Threshold,  value: 40 }
+  - { key: readability-function-cognitive-complexity.IgnoreMacros, value: true }
+  - { key: misc-const-correctness.AnalyzeValues, value: true }
+  - { key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor, value: true }
+...

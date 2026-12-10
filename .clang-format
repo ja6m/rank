@@ -1,0 +1,55 @@
+---
+# Pinned to clang-format 20 (CI installs exactly this version: formatting
+# output can change between major releases).
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++20
+
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+NamespaceIndentation: None
+FixNamespaceComments: true
+SpacesBeforeTrailingComments: 2
+
+# Braces: own line for functions, classes and structs; attached for control flow.
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: false
+  AfterControlStatement: Never
+  BeforeElse: false
+  BeforeCatch: false
+  BeforeLambdaBody: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+
+# `T* p`, `T& r`: the pointer-ness belongs to the type.
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+QualifierAlignment: Leave
+
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakTemplateDeclarations: Yes
+RequiresClausePosition: OwnLine
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+
+# Includes: own header first, then rank, then third-party, then the standard library.
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<rank/'
+    Priority: 2
+  - Regex: '^<(catch2|benchmark|gtest)/'
+    Priority: 3
+  - Regex: '^<[a-z_]+>$'
+    Priority: 4
+  - Regex: '.*'
+    Priority: 5
+...
