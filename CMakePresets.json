@@ -51,6 +51,16 @@
         "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
       }
     },
+    {
+      "name": "debug-macos",
+      "displayName": "Debug on macOS (no leak detection)",
+      "description": "Apple Clang's ASan does not support LeakSanitizer; detect_leaks=1 aborts every test.",
+      "inherits": "debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "environment": {
+        "ASAN_OPTIONS": "abort_on_error=1"
+      }
+    },
     { "name": "release",        "inherits": "base", "configurePreset": "release" },
     { "name": "relwithdebinfo", "inherits": "base", "configurePreset": "relwithdebinfo" }
   ],
@@ -61,6 +71,14 @@
         { "type": "configure", "name": "debug" },
         { "type": "build",     "name": "debug" },
         { "type": "test",      "name": "debug" }
+      ]
+    },
+    {
+      "name": "debug-macos",
+      "steps": [
+        { "type": "configure", "name": "debug" },
+        { "type": "build",     "name": "debug" },
+        { "type": "test",      "name": "debug-macos" }
       ]
     },
     {
