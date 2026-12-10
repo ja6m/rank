@@ -180,12 +180,21 @@ private:
         return static_cast<T*>(::operator new(n * sizeof(T), std::align_val_t{buffer_alignment}));
     }
 
-    /// Frees storage from allocate(). The sized, aligned form must match the aligned
-    /// operator new; passing the size lets ASan check it as well.
-    static void deallocate(T* p, size_type n) noexcept
+    /// Frees storage from allocate(). It must call an *aligned* operator delete to
+    /// match the aligned operator new.
+    ///
+    /// The sized form also passes the byte count, which lets ASan check it. But the
+    /// standard library only declares it when sized deallocation is enabled, which
+    /// __cpp_sized_deallocation reports. GCC and Clang >= 19 enable it by default,
+    /// Clang <= 18 does not. Without it, fall back to the unsized aligned form.
+    static void deallocate(T* p, [[maybe_unused]] size_type n) noexcept
     {
         if (p != nullptr) {
+#ifdef __cpp_sized_deallocation
             ::operator delete(p, n * sizeof(T), std::align_val_t{buffer_alignment});
+#else
+            ::operator delete(p, std::align_val_t{buffer_alignment});
+#endif
         }
     }
 
